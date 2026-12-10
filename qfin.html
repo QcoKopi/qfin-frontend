@@ -3157,7 +3157,7 @@ autoFillNextDoc('penInvoice', 'Penjualan_App', 'no_invoice');
 var _buktiState = { km: null, pen: null };        // {id_bukti,label,file_url}
 var _buktiLamaData = { km: null, pen: null };
 var _buktiLamaLoaded = { km: false, pen: false };
-var BUKTI_CHUNK_SIZE = 24000;
+var BUKTI_CHUNK_SIZE = 8000; // server Google menolak URL >~11rb karakter (HTTP 400) — teruji 10rb OK, 12rb gagal
 function _buktiEsc_(s){ return (s||'').toString().replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/"/g,'&quot;'); }
 function _buktiEls_(p){ return {
   file: document.getElementById(p+'BuktiFile'),
