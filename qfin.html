@@ -2413,6 +2413,11 @@ const res = await callGAS('getSalesInfo', { customer: cust }, 60000, { silent: t
 if (res && res.success && res.data) d = res.data;
 } catch (e) {}
 if (!d) { if (info) info.textContent = ''; return; }
+// customer manual (Bar): jangan timpa pilihan sales — biarkan user pilih
+if (d.sumber === 'manual') {
+if (info) info.textContent = 'Salesman: pilih manual (customer multi-sales)';
+return;
+}
 const auto = d.salesman_otomatis || '';
 const src = d.sumber === 'mapping' ? 'mapping' : (d.sumber === 'fallback' ? 'fallback penjualan' : 'tanpa mapping');
 const fR = n => 'Rp ' + Math.round(n || 0).toLocaleString('id-ID');
