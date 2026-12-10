@@ -3223,18 +3223,35 @@ var tagihanTxt=(document.getElementById('penTotalTagihan')?.textContent||'').rep
 return { nominal: parseInt(tagihanTxt,10)||0, keterangan: (cust+(inv?' / '+inv:'')).trim() };
 }
 function compressBuktiImage_(file){
+// [F-BUKTITRANSFER] kompresi agresif supaya upload cepat: target ≤220KB.
+// Coba kombinasi dimensi×kualitas dari besar ke kecil, ambil yang pertama
+// di bawah target; fallback ukuran terkecil bila tetap besar.
 return new Promise(function(res,rej){
 var url=URL.createObjectURL(file);
 var img=new Image();
 img.onload=function(){
 URL.revokeObjectURL(url);
-var MAX=1600;
 var w=img.naturalWidth||img.width,h=img.naturalHeight||img.height;
-var sc=Math.min(1,MAX/Math.max(w,h));
+var TARGET=220*1024;
+var coba=[
+  {max:1400,q:0.72},{max:1200,q:0.65},{max:1000,q:0.6},{max:800,q:0.55},{max:640,q:0.5}
+];
+var idx=0, terbaik=null;
+function cobaSatu(){
+if(idx>=coba.length){ if(terbaik) res(terbaik); else rej(new Error('Gagal mengompres gambar')); return; }
+var cfg=coba[idx++];
+var sc=Math.min(1,cfg.max/Math.max(w,h));
 var cw=Math.max(1,Math.round(w*sc)),ch=Math.max(1,Math.round(h*sc));
 var cv=document.createElement('canvas');cv.width=cw;cv.height=ch;
 cv.getContext('2d').drawImage(img,0,0,cw,ch);
-cv.toBlob(function(b){ if(b) res(b); else rej(new Error('Gagal mengompres gambar')); },'image/jpeg',0.75);
+cv.toBlob(function(b){
+if(!b){ cobaSatu(); return; }
+if(b.size<=TARGET){ res(b); return; }
+if(!terbaik || b.size<terbaik.size) terbaik=b;
+cobaSatu();
+},'image/jpeg',cfg.q);
+}
+cobaSatu();
 };
 img.onerror=function(){ URL.revokeObjectURL(url); rej(new Error('File gambar tidak bisa dibaca')); };
 img.src=url;
@@ -3251,11 +3268,14 @@ if(file.size > 8*1024*1024){ showAlert('danger','File terlalu besar (maks 8 MB) 
 try{
 var blob=file, name=file.name||'bukti', mime=file.type||'application/octet-stream';
 if(isImg){
+el.status.textContent='Mengompres gambar…';
 blob=await compressBuktiImage_(file);
 name=(file.name||'bukti').replace(/\.\w+$/,'')+'.jpg';
 mime='image/jpeg';
+el.status.textContent='Ukuran setelah kompresi: '+Math.round(blob.size/1024)+' KB — mengupload…';
+}else if(isPdf && file.size>1500*1024){
+el.status.textContent='PDF besar ('+Math.round(file.size/1024)+' KB) — upload akan lebih lama, harap tunggu…';
 }
-el.status.textContent='Mengupload bukti…';
 await uploadBuktiBlob_(p, blob, name, mime);
 }catch(e){
 el.status.innerHTML='<span style="color:#b91c1c;">Upload gagal: '+_buktiEsc_(e&&e.message?e.message:e)+'</span>';
